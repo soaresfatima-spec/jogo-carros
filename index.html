@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Street Racing - Style Fast & Furious</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background-color: #111;
+            color: #fff;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        h1 { margin-bottom: 10px; text-transform: uppercase; letter-spacing: 2px; text-shadow: 0 0 10px #f00; }
+        #game-container {
+            position: relative;
+            width: 300px;
+            height: 500px;
+            background-color: #333;
+            border: 4px solid #555;
+            overflow: hidden;
+            border-radius: 8px;
+        }
+        #road {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-color: #222;
+        }
+        .line {
+            position: absolute;
+            width: 10px;
+            height: 60px;
+            background-color: #fff;
+            left: 145px;
+        }
+        #player {
+            position: absolute;
+            width: 40px;
+            height: 70px;
+            background-color: #ff0055;
+            bottom: 20px;
+            left: 130px;
+            border-radius: 5px;
+            box-shadow: 0 0 15px #ff0055;
+        }
+        .enemy {
+            position: absolute;
+            width: 40px;
+            height: 70px;
+            background-color: #00e5ff;
+            border-radius: 5px;
+            box-shadow: 0 0 15px #00e5ff;
+        }
+        #ui {
+            margin-top: 15px;
+            display: flex;
+            gap: 20px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        #game-over {
+            position: absolute;
+            top: 40%;
+            width: 100%;
+            text-align: center;
+            font-size: 24px;
+            color: #ff0000;
+            display: none;
+            background: rgba(0,0,0,0.8);
+            padding: 10px 0;
+        }
+        .controls-hint {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Street Racing</h1>
+    <div id="game-container">
+        <div id="road"></div>
+        <div id="player"></div>
+        <div id="game-over">GAME OVER<br><span style="font-size: 14px; color: #fff;">Pressione Espaço para reiniciar</span></div>
+    </div>
+
+    <div id="ui">
+        <div>Pontos: <span id="score">0</span></div>
+        <div>Velocidade: <span id="speed">100</span> km/h</div>
+    </div>
+    <p class="controls-hint">Use as setas Esquerda / Direita ou A / D para dirigir</p>
+
+    <script>
+        const player = document.getElementById('player');
+        const container = document.getElementById('game-container');
+        const scoreDisplay = document.getElementById('score');
+        const speedDisplay = document.getElementById('speed');
+        const gameOverText = document.getElementById('game-over');
+
+        let playerX = 130;
+        let score = 0;
+        let speed = 5;
+        let isGameOver = false;
+        let lines = [];
+        let enemies = [];
+
+        // Inicializa as faixas da pista
+        for (let i = 0; i < 5; i++) {
+            let line = document.createElement('div');
+            line.className = 'line';
+            line.style.top = (i * 120) + 'px';
+            container.appendChild(line);
+            lines.push(line);
+        }
+
+        // Criar carros inimigos
+        function createEnemy() {
+            let enemy = document.createElement('div');
+            enemy.className = 'enemy';
+            enemy.style.top = '-80px';
+            enemy.style.left = Math.floor(Math.random() * 250) + 'px';
+            container.appendChild(enemy);
+            enemies.push(enemy);
+        }
+
+        createEnemy();
+
+        // Controles de movimento
+        document.addEventListener('keydown', (e) => {
+            if (isGameOver && e.code === 'Space') {
+                resetGame();
+                return;
+            }
+            if (isGameOver) return;
+
+            if ((e.key === 'ArrowLeft' || e.key === 'a') && playerX > 10) {
+                playerX -= 20;
+            }
+            if ((e.key === 'ArrowRight' || e.key === 'd') && playerX < 250) {
+                playerX += 20;
+            }
+            player.style.left = playerX + 'px';
+        });
+
+        // Loop principal do jogo
+        function update() {
+            if (isGameOver) return;
+
+            // Mover faixas da estrada
+            lines.forEach(line => {
+                let top = parseInt(line.style.top);
+                if (top >= 500) {
+                    top = -60;
+                }
+                line.style.top = (top + speed) + 'px';
+            });
+
+            // Mover inimigos
+            enemies.forEach((enemy, index) => {
+                let top = parseInt(enemy.style.top);
+                if (top > 500) {
+                    enemy.style.top = '-80px';
+                    enemy.style.left = Math.floor(Math.random() * 250) + 'px';
+                    score += 10;
+                    scoreDisplay.innerText = score;
+                    if (score % 50 === 0) {
+                        speed += 1;
+                        speedDisplay.innerText = 100 + (speed * 10);
+                    }
+                } else {
+                    enemy.style.top = (top + speed) + 'px';
+                }
+
+                // Detecção de colisão
+                let pRect = player.getBoundingClientRect();
+                let eRect = enemy.getBoundingClientRect();
+
+                if (!(pRect.right < eRect.left || 
+                      pRect.left > eRect.right || 
+                      pRect.bottom < eRect.top || 
+                      pRect.top > eRect.bottom)) {
+                    endGame();
+                }
+            });
+
+            requestAnimationFrame(update);
+        }
+
+        function endGame() {
+            isGameOver = true;
+            gameOverText.style.display = 'block';
+        }
+
+        function resetGame() {
+            isGameOver = false;
+            score = 0;
+            speed = 5;
+            playerX = 130;
+            player.style.left = playerX + 'px';
+            scoreDisplay.innerText = score;
+            speedDisplay.innerText = 100;
+            gameOverText.style.display = 'none';
+
+            enemies.forEach(enemy => {
+                enemy.style.top = '-80px';
+                enemy.style.left = Math.floor(Math.random() * 250) + 'px';
+            });
+
+            requestAnimationFrame(update);
+        }
+
+        requestAnimationFrame(update);
+    </script>
+</body>
+</html>
